@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  :focus-visible { @apply outline-none ring-2 ring-plum-600 ring-offset-2 ring-offset-paper; }
+  input, select, textarea, button { font: inherit; }
+}
+@layer components {
+  .input { @apply w-full rounded-xl border border-plum-100 bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-mute/70 shadow-sm; }
+  .input:focus { @apply border-plum-400 outline-none ring-2 ring-plum-200; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-ink-soft; }
+  .card { @apply rounded-xl2 bg-white shadow-card; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Receipt printing: show only the receipt */
+@media print {
+  body * { visibility: hidden !important; }
+  #print-area, #print-area * { visibility: visible !important; }
+  #print-area { position: absolute; left: 0; top: 0; width: 80mm; padding: 4mm; box-shadow: none !important; }
+  .no-print { display: none !important; }
+}
