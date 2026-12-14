@@ -32,7 +32,11 @@ export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 /** DATABASE_URL (your own Postgres) wins; otherwise Netlify Database (correct branch per deploy context). */
 function dbUrl(): string | undefined {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-  try { return getConnectionString(); } catch { return process.env.NETLIFY_DB_URL || process.env.NETLIFY_DATABASE_URL; }
+  try {
+    const url = getConnectionString();
+    if (url) return url;
+  } catch { /* fall back to the injected connection string */ }
+  return process.env.NETLIFY_DB_URL || process.env.NETLIFY_DATABASE_URL;
 }
 
 /** One short-lived connection per invocation, always closed (keeps Netlify/Neon usage minimal). */
