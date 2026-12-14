@@ -1,4 +1,4 @@
-import { api, HttpError, num, str, tx } from './_db';
+import { api, hashPin, HttpError, num, str, tx } from './_db';
 
 // owner only. GET -> {users, settings}   POST -> create   PUT -> update (incl. PIN reset)   PUT {action:'settings'} -> default staff discount cap
 export const handler = api({ roles: ['owner'], methods: ['GET', 'POST', 'PUT'] }, async ({ db, user, body, method }) => {
@@ -27,10 +27,11 @@ export const handler = api({ roles: ['owner'], methods: ['GET', 'POST', 'PUT'] }
 
   if (method === 'POST') {
     const role = body.role === 'owner' ? 'owner' : 'staff';
+    const pinHash = await hashPin(pin(body.pin, true)!);
     const { rows } = await db.query(
       `INSERT INTO users (name, role, pin_hash, commission_rate, discount_cap_pct)
-       VALUES ($1,$2,crypt($3, gen_salt('bf')),$4,$5) RETURNING id`,
-      [str(body.name, 'Name', { max: 40 }), role, pin(body.pin, true), rate(body.commission_pct), cap(body.discount_cap_pct)],
+       VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+      [str(body.name, 'Name', { max: 40 }), role, pinHash, rate(body.commission_pct), cap(body.discount_cap_pct)],
     );
     return { id: rows[0].id };
   }
@@ -39,11 +40,12 @@ export const handler = api({ roles: ['owner'], methods: ['GET', 'POST', 'PUT'] }
   const active = body.is_active !== false;
   if (id === user.id && !active) throw new HttpError(400, "You can't deactivate your own account.");
   const newPin = pin(body.pin, false);
+  const pinHash = newPin ? await hashPin(newPin) : null;
   return tx(db, async () => {
     await db.query(
       `UPDATE users SET name=$1, role=$2, commission_rate=$3, discount_cap_pct=$4, is_active=$5,
-              pin_hash = COALESCE(crypt($6, gen_salt('bf')), pin_hash) WHERE id=$7`,
-      [str(body.name, 'Name', { max: 40 }), body.role === 'owner' ? 'owner' : 'staff', rate(body.commission_pct), cap(body.discount_cap_pct), active, newPin, id],
+              pin_hash = COALESCE($6, pin_hash) WHERE id=$7`,
+      [str(body.name, 'Name', { max: 40 }), body.role === 'owner' ? 'owner' : 'staff', rate(body.commission_pct), cap(body.discount_cap_pct), active, pinHash, id],
     );
     // never leave the shop without an active owner
     const { rows: o } = await db.query(`SELECT count(*) AS n FROM users WHERE role='owner' AND is_active`);

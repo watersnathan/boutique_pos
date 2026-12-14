@@ -1,5 +1,5 @@
 import type { Client } from 'pg';
-import { api, authenticate, signToken, assertNotLocked, recordPinFailure, clearPinFailures, verifyOwnerPin, HttpError, str } from './_db';
+import { api, authenticate, signToken, assertNotLocked, recordPinFailure, clearPinFailures, verifyOwnerPin, hashPin, verifyPin, HttpError, str } from './_db';
 
 // GET            -> list of active users for the sign-in screen (no auth)
 // GET ?me=1      -> current user (auth)
@@ -26,10 +26,11 @@ export const handler = api({ public: true, methods: ['GET', 'POST'] }, async ({ 
     // First-run only: creates the owner account when no users exist yet.
     const pin = String(body.pin ?? '');
     if (!/^\d{4,8}$/.test(pin)) throw new HttpError(400, 'PIN must be 4–8 digits.');
+    const pinHash = await hashPin(pin);
     const { rows } = await db.query(
-      `INSERT INTO users (name, role, pin_hash) SELECT $1, 'owner', crypt($2, gen_salt('bf'))
+      `INSERT INTO users (name, role, pin_hash) SELECT $1, 'owner', $2
         WHERE NOT EXISTS (SELECT 1 FROM users) RETURNING id, name, role, commission_rate, discount_cap_pct`,
-      [str(body.name, 'Name', { max: 40 }), pin],
+      [str(body.name, 'Name', { max: 40 }), pinHash],
     );
     if (!rows[0]) throw new HttpError(403, 'This shop is already set up.');
     return { token: signToken(rows[0].id), user: await withCap(db, rows[0]) };
@@ -45,11 +46,12 @@ export const handler = api({ public: true, methods: ['GET', 'POST'] }, async ({ 
     const me = await authenticate(db, event);
     const next = str(body.new_pin, 'New PIN', { max: 8 });
     if (!/^\d{4,8}$/.test(next)) throw new HttpError(400, 'New PIN must be 4–8 digits.');
-    const { rowCount } = await db.query(
-      `UPDATE users SET pin_hash = crypt($1, gen_salt('bf')) WHERE id=$2 AND pin_hash = crypt($3, pin_hash)`,
-      [next, me.id, String(body.old_pin ?? '')],
-    );
-    if (!rowCount) throw new HttpError(403, 'Current PIN is wrong.');
+    const { rows } = await db.query(`SELECT pin_hash FROM users WHERE id=$1`, [me.id]);
+    if (!rows[0] || !(await verifyPin(String(body.old_pin ?? ''), rows[0].pin_hash))) {
+      throw new HttpError(403, 'Current PIN is wrong.');
+    }
+    const pinHash = await hashPin(next);
+    await db.query(`UPDATE users SET pin_hash=$1 WHERE id=$2`, [pinHash, me.id]);
     return { ok: true };
   }
 
@@ -59,14 +61,15 @@ export const handler = api({ public: true, methods: ['GET', 'POST'] }, async ({ 
   if (!Number.isInteger(userId) || !/^\d{4,8}$/.test(pin)) throw new HttpError(400, 'Choose your name and enter your PIN.');
   await assertNotLocked(db, userId, 'login');
   const { rows } = await db.query(
-    `SELECT id, name, role, commission_rate, discount_cap_pct FROM users
-      WHERE id=$1 AND is_active AND pin_hash = crypt($2, pin_hash)`,
-    [userId, pin],
+    `SELECT id, name, role, commission_rate, discount_cap_pct, pin_hash FROM users
+      WHERE id=$1 AND is_active`,
+    [userId],
   );
-  if (!rows[0]) {
+  if (!rows[0] || !(await verifyPin(pin, rows[0].pin_hash))) {
     await recordPinFailure(db, userId, 'login');
     throw new HttpError(401, 'Wrong PIN.');
   }
   await clearPinFailures(db, userId, 'login');
-  return { token: signToken(userId), user: await withCap(db, rows[0]) };
+  const { pin_hash: _pinHash, ...user } = rows[0];
+  return { token: signToken(userId), user: await withCap(db, user) };
 });

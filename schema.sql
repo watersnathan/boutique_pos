@@ -1,11 +1,9 @@
 -- Boutique POS schema (PostgreSQL). Safe to re-run: uses IF NOT EXISTS.
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
 CREATE TABLE IF NOT EXISTS users (
   id                serial PRIMARY KEY,
   name              text NOT NULL,
   role              text NOT NULL CHECK (role IN ('owner','staff')),
-  pin_hash          text NOT NULL,                    -- bcrypt via pgcrypto crypt()
+  pin_hash          text NOT NULL,                    -- bcrypt hash created by the server
   commission_rate   numeric(6,4) NOT NULL DEFAULT 0.05 CHECK (commission_rate >= 0 AND commission_rate <= 1),
   discount_cap_pct  numeric(5,2),                     -- NULL = use shop default
   is_active         boolean NOT NULL DEFAULT true,

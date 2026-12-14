@@ -1,4 +1,5 @@
 import pg from 'pg';
+import bcrypt from 'bcryptjs';
 import { getConnectionString } from '@netlify/database';
 import crypto from 'node:crypto';
 import type { Handler, HandlerEvent } from '@netlify/functions';
@@ -21,6 +22,9 @@ export class HttpError extends Error {
     super(message);
   }
 }
+
+export const hashPin = (pin: string) => bcrypt.hash(pin, 10);
+export const verifyPin = (pin: string, hash: string) => bcrypt.compare(pin, hash);
 
 export const TZ = process.env.SHOP_TZ || 'Africa/Kampala';
 export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -119,15 +123,21 @@ export async function verifyOwnerPin(db: pg.Client, actor: AuthUser, pin: string
   if (!/^\d{4,8}$/.test(pin || '')) throw new HttpError(400, 'Enter the owner PIN (4–8 digits).');
   await assertNotLocked(db, actor.id, 'override');
   const { rows } = await db.query(
-    `SELECT id FROM users WHERE role='owner' AND is_active AND pin_hash = crypt($1, pin_hash) LIMIT 1`,
-    [pin],
+    `SELECT id, pin_hash FROM users WHERE role='owner' AND is_active ORDER BY id`,
   );
-  if (!rows[0]) {
+  let approvedOwner: number | undefined;
+  for (const owner of rows) {
+    if (await verifyPin(pin, owner.pin_hash)) {
+      approvedOwner = owner.id as number;
+      break;
+    }
+  }
+  if (!approvedOwner) {
     await recordPinFailure(db, actor.id, 'override');
     throw new HttpError(403, 'Wrong owner PIN.', { code: 'BAD_OVERRIDE_PIN' });
   }
   await clearPinFailures(db, actor.id, 'override');
-  return rows[0].id as number;
+  return approvedOwner;
 }
 
 // ---------- handler wrapper ----------

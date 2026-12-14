@@ -43,7 +43,7 @@ stock deduction and stock movement. Any error rolls the whole sale back.
 
 **Discount control.** Staff may discount up to their limit (per-person, else the shop default, 10% to start).
 If a line exceeds it, or the net price falls below cost, the server answers `OVERRIDE_REQUIRED`;
-the screen asks for an Owner/Manager PIN, which is verified on the server (bcrypt via pgcrypto,
+the screen asks for an Owner/Manager PIN, which is verified on the server (bcrypt in the server code,
 5 wrong tries → 10-minute lock). The approving owner is stored on the sale (`override_by`).
 Owners can discount freely.
 

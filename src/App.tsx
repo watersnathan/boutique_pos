@@ -20,13 +20,13 @@ export default function App() {
   if (!user) return <Login />;
 
   const owner = user.role === 'owner';
-  const nav: { id: Tab; label: string; icon: typeof Shirt }[] = owner
+  const nav: { id: Tab; label: string; mobileLabel: string; icon: typeof Shirt }[] = owner
     ? [
-        { id: 'checkout', label: 'Checkout', icon: ShoppingBag }, { id: 'inventory', label: 'Inventory', icon: Boxes },
-        { id: 'sales', label: 'Sales', icon: Receipt }, { id: 'commission', label: 'Commissions', icon: BadgeDollarSign },
-        { id: 'accounting', label: 'Accounting', icon: Calculator }, { id: 'team', label: 'Team', icon: Users },
+        { id: 'checkout', label: 'Checkout', mobileLabel: 'Checkout', icon: ShoppingBag }, { id: 'inventory', label: 'Inventory', mobileLabel: 'Stock', icon: Boxes },
+        { id: 'sales', label: 'Sales', mobileLabel: 'Sales', icon: Receipt }, { id: 'commission', label: 'Commissions', mobileLabel: 'Commission', icon: BadgeDollarSign },
+        { id: 'accounting', label: 'Accounting', mobileLabel: 'Reports', icon: Calculator }, { id: 'team', label: 'Team', mobileLabel: 'Team', icon: Users },
       ]
-    : [{ id: 'checkout', label: 'Checkout', icon: ShoppingBag }, { id: 'commission', label: 'My commission', icon: BadgeDollarSign }, { id: 'sales', label: 'My sales', icon: Receipt }];
+    : [{ id: 'checkout', label: 'Checkout', mobileLabel: 'Checkout', icon: ShoppingBag }, { id: 'commission', label: 'My commission', mobileLabel: 'My pay', icon: BadgeDollarSign }, { id: 'sales', label: 'My sales', mobileLabel: 'My sales', icon: Receipt }];
 
   return (
     <div className="min-h-screen lg:flex">
@@ -64,8 +64,8 @@ export default function App() {
         </main>
         <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex border-t border-plum-100 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
           {nav.map((n) => (
-            <button key={n.id} onClick={() => setTab(n.id)} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${tab === n.id ? 'text-plum-700' : 'text-ink-mute'}`}>
-              <n.icon size={21} />{n.label}
+            <button key={n.id} onClick={() => setTab(n.id)} aria-label={n.label} title={n.label} className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold ${tab === n.id ? 'text-plum-700' : 'text-ink-mute'}`}>
+              <n.icon size={21} /><span className="max-w-full truncate text-center leading-tight">{n.mobileLabel}</span>
             </button>
           ))}
         </nav>

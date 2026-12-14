@@ -1,9 +1,9 @@
 -- Sample data. Demo PINs: Owner 1234, Amina 1111, Grace 2222. CHANGE THEM after first login (Team page).
 INSERT INTO users (name, role, pin_hash, commission_rate, discount_cap_pct)
 SELECT * FROM (VALUES
-  ('Owner',  'owner', crypt('1234', gen_salt('bf')), 0.05::numeric, NULL::numeric),
-  ('Amina',  'staff', crypt('1111', gen_salt('bf')), 0.05::numeric, NULL::numeric),
-  ('Grace',  'staff', crypt('2222', gen_salt('bf')), 0.05::numeric, 15::numeric)
+  ('Owner',  'owner', '$2b$10$cTskd.tLhpIH9bimBjGdk.mCa7bxSo.NnNYhZNLuVV3BUzTp.rFcq', 0.05::numeric, NULL::numeric),
+  ('Amina',  'staff', '$2b$10$OacUcslZLqa5EyWxkoe2n.imHHeYjpfSB716m3DMESsUgZ3wrOWA.', 0.05::numeric, NULL::numeric),
+  ('Grace',  'staff', '$2b$10$T8mkMOrsyiAW7bC5IEN9Pugk3O0s1tJlTqIWfEhGecauYtKf18u2S', 0.05::numeric, 15::numeric)
 ) v(name, role, pin_hash, commission_rate, discount_cap_pct)
 WHERE NOT EXISTS (SELECT 1 FROM users);
 
