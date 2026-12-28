@@ -24,7 +24,19 @@ export default function Sales() {
   }, [from, to, staff, toast]);
   useEffect(() => { load(); }, [load]);
 
-  const sum = (k: keyof Sale) => (sales ?? []).reduce((a, s) => a + (Number(s[k]) || 0), 0);
+  const live = (sales ?? []).filter((s) => !s.voided_at);
+  const exportCsv = () => {
+    // Prefix formula characters so spreadsheet apps treat typed text as text.
+    const cell = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const rows = [['Receipt', 'Date', 'Staff', 'Payment', 'Gross', 'Discount', 'Net', 'Profit', 'Commission', 'Voided'],
+      ...(sales ?? []).map((s) => [s.receipt_no, s.sale_date, s.staff_name, s.payment_method, s.gross_total, s.discount_total, s.net_total, s.profit_total, s.commission_total, s.voided_at ? 'yes' : ''])];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+    a.download = `sales_${from}_${to}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  const sum = (k: keyof Sale) => live.reduce((a, s) => a + (Number(s[k]) || 0), 0);
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">{owner ? 'Sales' : 'My sales'}</h1>
@@ -36,16 +48,17 @@ export default function Sales() {
             {staffList.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         )}
+        {owner && !!sales?.length && <button className="font-semibold text-plum-700 underline" onClick={exportCsv}>Export CSV</button>}
       </div>
       {!sales ? <Spinner /> : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Sales" value={String(sales.length)} />
+            <Stat label="Sales" value={String(live.length)} />
             <Stat label="Net sales" value={money(sum('net_total'))} />
             <Stat label="Profit" value={money(sum('profit_total'))} tone="plum" />
             <Stat label="Commission" value={money(sum('commission_total'))} tone="mint" />
           </div>
-          <SalesList sales={sales} showStaff={owner} />
+          <SalesList sales={sales} showStaff={owner} onVoided={owner ? load : undefined} />
         </>
       )}
     </div>
