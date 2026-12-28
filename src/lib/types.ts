@@ -13,7 +13,7 @@ export interface Sale {
   id: number; receipt_no: string; user_id: number; staff_name: string; payment_method: PaymentMethod;
   gross_total: number; discount_total: number; net_total: number; cogs_total: number; profit_total: number;
   commission_total: number; commission_status: 'paid' | 'unpaid'; customer_note: string; created_at: string;
-  sale_date: string; items: SaleItem[];
+  sale_date: string; items: SaleItem[]; voided_at: string | null; void_reason: string | null;
 }
 export type PaymentMethod = 'cash' | 'mobile_money' | 'card' | 'bank_transfer';
 export interface Expense { id: number; expense_date: string; category: string; description: string; amount: number }

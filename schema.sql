@@ -108,3 +108,11 @@ CREATE TABLE IF NOT EXISTS pin_failures (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_pin_failures ON pin_failures (user_id, kind, created_at);
+
+-- Voided sales and commission payment links
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS voided_at timestamptz;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS voided_by integer REFERENCES users(id);
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS void_reason text;
+ALTER TABLE sales ADD COLUMN IF NOT EXISTS commission_expense_id integer REFERENCES expenses(id) ON DELETE SET NULL;
+ALTER TABLE stock_movements DROP CONSTRAINT IF EXISTS stock_movements_kind_check;
+ALTER TABLE stock_movements ADD CONSTRAINT stock_movements_kind_check CHECK (kind IN ('initial','restock','adjustment','sale','void'));
