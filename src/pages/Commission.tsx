@@ -36,7 +36,7 @@ function StaffView() {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Earned today" value={money(s?.today)} tone="mint" sub={s ? `${s.today_sales} sale${s.today_sales === 1 ? '' : 's'}` : undefined} />
-        <Stat label="Earned this month" value={money(s?.month)} tone="mint" sub={s ? `On ${money(s.month_profit)} profit` : undefined} />
+        <Stat label="Earned this month" value={money(s?.month)} tone="mint" />
         <Stat label="Waiting to be paid" value={money(s?.unpaid)} />
         <Stat label="Already paid" value={money(s?.paid)} />
       </div>

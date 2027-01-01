@@ -204,7 +204,7 @@ export const str = (v: unknown, field: string, { required = true, max = 120 } = 
 };
 export const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
-/** Load sales with their line items. Staff never see unit_cost. */
+/** Load sales with their line items. Staff never see cost or profit values. */
 export async function loadSales(
   db: pg.Client,
   where: string,
@@ -221,7 +221,14 @@ export async function loadSales(
     params,
   );
   if (user.role !== 'owner') {
-    for (const s of rows) for (const i of s.items) delete i.unit_cost;
+    for (const s of rows) {
+      delete s.cogs_total;
+      delete s.profit_total;
+      for (const i of s.items) {
+        delete i.unit_cost;
+        delete i.line_profit;
+      }
+    }
   }
   return rows;
 }

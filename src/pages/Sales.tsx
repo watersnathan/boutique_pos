@@ -55,10 +55,10 @@ export default function Sales() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Sales" value={String(live.length)} />
             <Stat label="Net sales" value={money(sum('net_total'))} />
-            <Stat label="Profit" value={money(sum('profit_total'))} tone="plum" />
+            {owner && <Stat label="Profit" value={money(sum('profit_total'))} tone="plum" />}
             <Stat label="Commission" value={money(sum('commission_total'))} tone="mint" />
           </div>
-          <SalesList sales={sales} showStaff={owner} onVoided={owner ? load : undefined} />
+          <SalesList sales={sales} showStaff={owner} showProfit={owner} onVoided={owner ? load : undefined} />
         </>
       )}
     </div>

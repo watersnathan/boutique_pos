@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Shirt, ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth, useToast } from '../context';
 import { SHOP_NAME } from '../lib/constants';
@@ -15,8 +15,14 @@ export default function Login() {
   const [picked, setPicked] = useState<{ id: number; name: string } | null>(null);
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
-  useEffect(() => { api<{ users: any[]; needs_setup: boolean }>('auth/pin').then((r) => { setUsers(r.users); setSetup(r.needs_setup); }).catch((e) => toast.err(e.message)); }, [toast]);
+  useEffect(() => {
+    setLoadError('');
+    api<{ users: any[]; needs_setup: boolean }>('auth/pin')
+      .then((r) => { setUsers(r.users); setSetup(r.needs_setup); })
+      .catch((e) => { setLoadError(e.message); toast.err(e.message); });
+  }, [toast]);
 
   async function createOwner() {
     setBusy(true);
@@ -41,7 +47,7 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-plum-700 text-white"><Shirt size={28} /></div>
+          <img src="/logo.jpeg" alt="Boutique logo" className="mx-auto mb-3 h-20 w-20 rounded-2xl bg-white object-contain shadow-sm" />
           <h1 className="text-2xl font-bold">{SHOP_NAME}</h1>
           <p className="text-sm text-ink-mute">{setup ? 'Welcome! Create the owner account to begin.' : picked ? `Hi ${picked.name}, enter your PIN` : 'Who is working today?'}</p>
         </div>
@@ -53,7 +59,18 @@ export default function Login() {
           </div>
         ) : !picked ? (
           <div className="grid gap-2.5">
-            {users === null && <div className="py-8 text-center text-ink-mute">Loading…</div>}
+            {loadError && (
+              <div className="card p-4 text-center">
+                <p className="mb-3 text-sm text-red-700">{loadError}</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="rounded-xl bg-plum-700 px-4 py-2 text-sm font-semibold text-white"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {users === null && !loadError && <div className="py-8 text-center text-ink-mute">Loading…</div>}
             {users?.map((u) => (
               <button key={u.id} onClick={() => { setPicked(u); setPin(''); }}
                 className="card flex items-center gap-3 p-4 text-left transition hover:bg-plum-50 active:scale-[.99]">

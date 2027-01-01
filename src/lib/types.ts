@@ -7,11 +7,11 @@ export interface Product {
 }
 export interface SaleItem {
   id: number; sku: string; name: string; detail: string; qty: number; unit_price: number; unit_cost?: number;
-  discount_amount: number; gross_line_total: number; net_line_total: number; line_profit: number; line_commission: number;
+  discount_amount: number; gross_line_total: number; net_line_total: number; line_profit?: number; line_commission: number;
 }
 export interface Sale {
   id: number; receipt_no: string; user_id: number; staff_name: string; payment_method: PaymentMethod;
-  gross_total: number; discount_total: number; net_total: number; cogs_total: number; profit_total: number;
+  gross_total: number; discount_total: number; net_total: number; cogs_total?: number; profit_total?: number;
   commission_total: number; commission_status: 'paid' | 'unpaid'; customer_note: string; created_at: string;
   sale_date: string; items: SaleItem[]; voided_at: string | null; void_reason: string | null;
 }

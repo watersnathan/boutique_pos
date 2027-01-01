@@ -13,7 +13,6 @@ export const handler = api({ methods: ['GET', 'POST'] }, async ({ db, user, q, b
          COALESCE(SUM(commission_total) FILTER (WHERE ${day} >= date_trunc('month', ${today})), 0)       AS month,
          COALESCE(SUM(commission_total) FILTER (WHERE commission_status='unpaid'), 0)                    AS unpaid,
          COALESCE(SUM(commission_total) FILTER (WHERE commission_status='paid'), 0)                      AS paid,
-         COALESCE(SUM(profit_total)     FILTER (WHERE ${day} >= date_trunc('month', ${today})), 0)       AS month_profit,
          COUNT(*) FILTER (WHERE ${day} = ${today})                                                       AS today_sales
        FROM sales s WHERE s.user_id = $1`,
       [user.id],

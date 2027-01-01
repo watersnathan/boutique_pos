@@ -35,6 +35,7 @@ export default function Receipt({ sale, onClose }: { sale: Sale; onClose: () => 
       </>}>
       <div id="print-area" className="mx-auto max-w-sm rounded-xl border border-dashed border-plum-200 bg-white p-5 text-[13px] leading-relaxed text-black">
         <div className="text-center">
+          <img src="/logo.jpeg" alt="Boutique logo" className="mx-auto mb-2 h-16 w-16 rounded-lg object-contain" />
           <div className="font-display text-lg font-bold">{SHOP_NAME}</div>
           <div>{longDateTime(sale.created_at)}</div>
           <div>Receipt {sale.receipt_no} · Served by {sale.staff_name}</div>
@@ -61,8 +62,8 @@ export default function Receipt({ sale, onClose }: { sale: Sale; onClose: () => 
       {mine && (
         <div className="no-print mx-auto mt-4 max-w-sm rounded-xl bg-mint-50 p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-bold text-mint-700"><TrendingUp size={16} /> {user?.role === 'owner' && user.id !== sale.user_id ? `${sale.staff_name}'s earnings` : 'Your earnings on this sale'}</div>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div><div className="text-ink-mute">Net profit</div><div className="tabular font-bold">{money(sale.profit_total)}</div></div>
+          <div className={`grid ${user?.role === 'owner' ? 'grid-cols-2' : 'grid-cols-1'} gap-3 text-sm`}>
+            {user?.role === 'owner' && <div><div className="text-ink-mute">Net profit</div><div className="tabular font-bold">{money(sale.profit_total)}</div></div>}
             <div><div className="text-ink-mute">Commission</div><div className="tabular font-bold text-mint-700">{money(sale.commission_total)}</div></div>
           </div>
           <Badge tone={sale.commission_status === 'paid' ? 'mint' : 'amber'} className="mt-2">{sale.commission_status === 'paid' ? 'Paid out' : 'Unpaid'}</Badge>

@@ -108,9 +108,12 @@ export default function Checkout() {
 
   const cartPanel = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 pb-2 pt-4">
-        <h2 className="text-lg font-bold">Current sale</h2>
-        {lines.length > 0 && <button onClick={() => setCart({})} className="text-sm font-medium text-red-600">Clear</button>}
+      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
+        <h2 className="min-w-0 flex-1 text-lg font-bold">Current sale</h2>
+        <div className="flex shrink-0 items-center gap-3">
+          {lines.length > 0 && <button onClick={() => setCart({})} className="text-sm font-medium text-red-600">Clear</button>}
+          {cartOpen && <button type="button" onClick={() => setCartOpen(false)} className="text-sm font-semibold text-plum-700">Close</button>}
+        </div>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-3">
         {lines.length === 0 && <Empty icon={<ShoppingBag size={40} />} title="Nothing here yet" text="Tap an item to add it to this sale." />}
@@ -239,7 +242,6 @@ export default function Checkout() {
       {cartOpen && (
         <div className="fixed inset-0 z-40 flex flex-col justify-end bg-ink/50 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setCartOpen(false)}>
           <div className="relative h-[88vh] rounded-t-3xl bg-white">
-            <button onClick={() => setCartOpen(false)} className="absolute right-12 top-4 text-sm font-semibold text-plum-700">Close</button>
             {cartPanel}
           </div>
         </div>

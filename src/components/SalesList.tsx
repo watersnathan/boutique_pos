@@ -9,7 +9,7 @@ import { methodLabel } from '../lib/constants';
 import type { Sale } from '../lib/types';
 
 /** Expandable sales list: item breakdown, discount, profit and commission per sale. */
-export default function SalesList({ sales, showStaff, onVoided }: { sales: Sale[]; showStaff?: boolean; onVoided?: () => void }) {
+export default function SalesList({ sales, showStaff, showProfit = false, onVoided }: { sales: Sale[]; showStaff?: boolean; showProfit?: boolean; onVoided?: () => void }) {
   const toast = useToast();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,21 +50,21 @@ export default function SalesList({ sales, showStaff, onVoided }: { sales: Sale[
             <div className="bg-plum-50/40 px-4 pb-4">
               <div className="-mx-4 overflow-x-auto px-4">
                 <table className="w-full min-w-[560px] text-sm">
-                  <thead className="text-left text-xs text-ink-mute"><tr><th className="py-2">Item</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Discount</th><th className="py-2 text-right">Net</th><th className="py-2 text-right">Profit</th><th className="py-2 text-right">Commission</th></tr></thead>
+                  <thead className="text-left text-xs text-ink-mute"><tr><th className="py-2">Item</th><th className="py-2 text-right">Qty</th><th className="py-2 text-right">Discount</th><th className="py-2 text-right">Net</th>{showProfit && <th className="py-2 text-right">Profit</th>}<th className="py-2 text-right">Commission</th></tr></thead>
                   <tbody>{s.items.map((i) => (
                     <tr key={i.id} className="border-t border-plum-100/60 align-top">
                       <td className="py-2 pr-2 font-medium">{i.name}<div className="text-xs font-normal text-ink-mute">{i.detail}</div></td>
                       <td className="tabular py-2 text-right">{i.qty}</td>
                       <td className="tabular py-2 text-right">{i.discount_amount > 0 ? `-${money(i.discount_amount)}` : '—'}</td>
                       <td className="tabular py-2 text-right">{money(i.net_line_total)}</td>
-                      <td className="tabular py-2 text-right">{money(i.line_profit)}</td>
+                      {showProfit && <td className="tabular py-2 text-right">{money(i.line_profit)}</td>}
                       <td className="tabular py-2 text-right font-semibold text-mint-700">{money(i.line_commission)}</td>
                     </tr>))}
                   </tbody>
                 </table>
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <div>Sale profit <b className="tabular">{money(s.profit_total)}</b> · Commission <b className="tabular text-mint-700">{money(s.commission_total)}</b> <Badge tone={s.commission_status === 'paid' ? 'mint' : 'amber'}>{s.commission_status}</Badge></div>
+                <div>{showProfit && <>Sale profit <b className="tabular">{money(s.profit_total)}</b> · </>}Commission <b className="tabular text-mint-700">{money(s.commission_total)}</b> <Badge tone={s.commission_status === 'paid' ? 'mint' : 'amber'}>{s.commission_status}</Badge></div>
                 <button className="font-semibold text-plum-700 underline" onClick={() => setReceipt(s)}>View receipt</button>
               </div>
               {onVoided && !s.voided_at && (
