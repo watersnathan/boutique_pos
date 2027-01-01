@@ -1,8 +1,8 @@
-import { api, HttpError, num, str } from './_db.js';
+import { api, HttpError, num, str, tx } from './_db.js';
 import { buildSku } from '../shared/sku.js';
 
 // GET  (?include_inactive=1 owner only)  -> catalogue. Cost price is only sent to the owner.
-// POST (owner) create    PUT (owner) update fields    DELETE ?id= (owner) deactivate
+// POST (owner) create    PUT (owner) update fields    DELETE ?id= (owner) delete if no sales history
 export default api({ methods: ['GET', 'POST', 'PUT', 'DELETE'] }, async ({ db, user, body, q, method }) => {
   const owner = user.role === 'owner';
 
@@ -74,8 +74,16 @@ export default api({ methods: ['GET', 'POST', 'PUT', 'DELETE'] }, async ({ db, u
     return { product: rows[0] };
   }
 
-  // DELETE = deactivate (history is kept)
   const id = num(q.id, 'id', { int: true, min: 1 });
-  await db.query('UPDATE products SET is_active=false WHERE id=$1', [id]);
-  return { ok: true };
+  return tx(db, async () => {
+    const { rows: product } = await db.query('SELECT id FROM products WHERE id=$1 FOR UPDATE', [id]);
+    if (!product[0]) throw new HttpError(404, 'Product not found.');
+
+    const { rows: sales } = await db.query('SELECT 1 FROM sale_items WHERE product_id=$1 LIMIT 1', [id]);
+    if (sales.length) throw new HttpError(409, 'This product has sales history and cannot be deleted. Hide it instead.');
+
+    await db.query('DELETE FROM stock_movements WHERE product_id=$1', [id]);
+    await db.query('DELETE FROM products WHERE id=$1', [id]);
+    return { ok: true };
+  });
 });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Search, PackagePlus, Pencil, AlertTriangle, Hourglass, Boxes } from 'lucide-react';
+import { Plus, Search, PackagePlus, Pencil, Trash2, AlertTriangle, Hourglass, Boxes } from 'lucide-react';
 import { api } from '../lib/api';
 import { useToast } from '../context';
 import { Badge, Button, Empty, Segmented, Spinner, Stat } from '../components/ui';
@@ -22,6 +22,7 @@ export default function Inventory() {
   const [q, setQ] = useState('');
   const [form, setForm] = useState<{ product?: Product } | null>(null);
   const [restock, setRestock] = useState<Product | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const load = useCallback(() => {
     api<{ products: Product[] }>('products', { query: { include_inactive: 1 } }).then((r) => setProducts(r.products)).catch((e) => toast.err(e.message));
@@ -42,6 +43,20 @@ export default function Inventory() {
   async function toggleActive(p: Product) {
     try { await api('products', { method: 'PUT', body: { ...p, is_active: !p.is_active } }); load(); toast.ok(p.is_active ? 'Hidden from checkout' : 'Back on sale'); }
     catch (e: any) { toast.err(e.message); }
+  }
+
+  async function deleteProduct(p: Product) {
+    if (!window.confirm(`Permanently delete "${p.name}" (${p.sku})? Products with sales history cannot be deleted; hide them instead.`)) return;
+    setDeletingId(p.id);
+    try {
+      await api('products', { method: 'DELETE', query: { id: p.id } });
+      toast.ok('Product deleted');
+      load();
+    } catch (e) {
+      toast.err(e instanceof Error ? e.message : 'Could not delete product.');
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   if (!products) return <Spinner />;
@@ -107,9 +122,12 @@ export default function Inventory() {
                         {low && p.stock_qty > 0 && <AlertTriangle size={14} className="ml-1 inline text-amber-600" aria-label="Low stock" />}
                       </td>
                       <td className="whitespace-nowrap p-3 text-right">
-                        <Button size="sm" variant="secondary" onClick={() => setRestock(p)}><PackagePlus size={15} /> Stock</Button>{' '}
-                        <Button size="sm" variant="ghost" onClick={() => setForm({ product: p })} aria-label="Edit"><Pencil size={15} /></Button>
-                        <Button size="sm" variant="ghost" onClick={() => toggleActive(p)}>{p.is_active ? 'Hide' : 'Show'}</Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button size="sm" variant="secondary" onClick={() => setRestock(p)}><PackagePlus size={15} /> Stock</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setForm({ product: p })} aria-label={`Edit ${p.name}`} title="Edit"><Pencil size={15} /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => deleteProduct(p)} loading={deletingId === p.id} disabled={deletingId !== null} aria-label={`Delete ${p.name}`} title="Delete" className="text-red-600 hover:bg-red-50 hover:text-red-700"><Trash2 size={15} /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => toggleActive(p)}>{p.is_active ? 'Hide' : 'Show'}</Button>
+                        </div>
                       </td>
                     </tr>
                   );
