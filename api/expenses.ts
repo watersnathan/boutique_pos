@@ -5,10 +5,11 @@ export default api({ roles: ['owner'], methods: ['GET', 'POST', 'DELETE'] }, asy
   if (method === 'GET') {
     const from = isDate(q.from) ? q.from : null;
     const to = isDate(q.to) ? q.to : null;
+    const limit = q.all === '1' ? '' : 'LIMIT 500';
     const { rows } = await db.query(
       `SELECT id, expense_date::text, category, description, amount FROM expenses
         WHERE ($1::date IS NULL OR expense_date >= $1::date) AND ($2::date IS NULL OR expense_date <= $2::date)
-        ORDER BY expense_date DESC, id DESC LIMIT 500`,
+        ORDER BY expense_date DESC, id DESC ${limit}`,
       [from, to],
     );
     return { expenses: rows };
